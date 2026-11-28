@@ -3,6 +3,7 @@ using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Queries;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.ValueObjects;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Repositories;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Aggregates;
+using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities;
 using IngesCompanyCCPlatform.API.Shared.Domain.Repositories;
 
 namespace IngesCompanyCCPlatform.API.Tests.Monitoring.Application;
@@ -74,7 +75,7 @@ public class MonitoringQueryServiceTests
     public async Task EquipmentQueryServiceGetsAllEquipment()
     {
         var repository = new FakeEquipmentRepository();
-        var service = new EquipmentQueryService(repository);
+        var service = CreateEquipmentQueryService(repository);
 
         await service.Handle(new GetAllEquipmentQuery(), CancellationToken.None);
 
@@ -85,7 +86,7 @@ public class MonitoringQueryServiceTests
     public async Task EquipmentQueryServiceGetsEquipmentById()
     {
         var repository = new FakeEquipmentRepository();
-        var service = new EquipmentQueryService(repository);
+        var service = CreateEquipmentQueryService(repository);
 
         await service.Handle(new GetEquipmentByIdQuery(20), CancellationToken.None);
 
@@ -96,12 +97,20 @@ public class MonitoringQueryServiceTests
     public async Task EquipmentQueryServiceGetsEquipmentByCode()
     {
         var repository = new FakeEquipmentRepository();
-        var service = new EquipmentQueryService(repository);
+        var service = CreateEquipmentQueryService(repository);
         var code = new EquipmentCode("EQ-001");
 
         await service.Handle(new GetEquipmentByCodeQuery(code), CancellationToken.None);
 
         Assert.Equal(code, repository.RequestedEquipmentCode);
+    }
+
+    private static EquipmentQueryService CreateEquipmentQueryService(IEquipmentRepository repository)
+    {
+        return new EquipmentQueryService(
+            repository,
+            new FakeEquipmentCalibrationRepository(),
+            new FakeEquipmentMaintenanceRepository());
     }
 
     [Fact]
@@ -276,6 +285,58 @@ public class MonitoringQueryServiceTests
 
         public void Update(Equipment entity) { }
         public void Remove(Equipment entity) { }
+    }
+
+    private class FakeEquipmentCalibrationRepository : IEquipmentCalibrationRepository
+    {
+        public Task<IEnumerable<EquipmentCalibration>> FindByEquipmentIdAsNoTrackingAsync(
+            EquipmentId equipmentId,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<EquipmentCalibration>>(Array.Empty<EquipmentCalibration>());
+
+        public Task<IEnumerable<EquipmentCalibration>> ListAsNoTrackingAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<EquipmentCalibration>>(Array.Empty<EquipmentCalibration>());
+
+        public Task<IEnumerable<EquipmentCalibration>> ListAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<EquipmentCalibration>>(Array.Empty<EquipmentCalibration>());
+
+        public Task<EquipmentCalibration?> FindByIdAsync(int id, CancellationToken cancellationToken = default)
+            => Task.FromResult<EquipmentCalibration?>(null);
+
+        public Task<EquipmentCalibration?> FindByIdAsNoTrackingAsync(int id, CancellationToken cancellationToken = default)
+            => Task.FromResult<EquipmentCalibration?>(null);
+
+        public Task AddAsync(EquipmentCalibration entity, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public void Update(EquipmentCalibration entity) { }
+        public void Remove(EquipmentCalibration entity) { }
+    }
+
+    private class FakeEquipmentMaintenanceRepository : IEquipmentMaintenanceRepository
+    {
+        public Task<IEnumerable<EquipmentMaintenance>> FindByEquipmentIdAsNoTrackingAsync(
+            EquipmentId equipmentId,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<EquipmentMaintenance>>(Array.Empty<EquipmentMaintenance>());
+
+        public Task<IEnumerable<EquipmentMaintenance>> ListAsNoTrackingAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<EquipmentMaintenance>>(Array.Empty<EquipmentMaintenance>());
+
+        public Task<IEnumerable<EquipmentMaintenance>> ListAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IEnumerable<EquipmentMaintenance>>(Array.Empty<EquipmentMaintenance>());
+
+        public Task<EquipmentMaintenance?> FindByIdAsync(int id, CancellationToken cancellationToken = default)
+            => Task.FromResult<EquipmentMaintenance?>(null);
+
+        public Task<EquipmentMaintenance?> FindByIdAsNoTrackingAsync(int id, CancellationToken cancellationToken = default)
+            => Task.FromResult<EquipmentMaintenance?>(null);
+
+        public Task AddAsync(EquipmentMaintenance entity, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public void Update(EquipmentMaintenance entity) { }
+        public void Remove(EquipmentMaintenance entity) { }
     }
 
     private class FakeReadingRepository : IReadingRepository
