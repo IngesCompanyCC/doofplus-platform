@@ -2,7 +2,6 @@
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Aggregates;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Commands;
-using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.ValueObjects;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Errors;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Repositories;

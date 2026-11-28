@@ -1,8 +1,6 @@
 ﻿using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Aggregates;
-using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Commands;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Queries;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities;
-using IngesCompanyCCPlatform.API.Shared.Application.Model;
 
 namespace IngesCompanyCCPlatform.API.Monitoring.Application.QueryServices;
 
