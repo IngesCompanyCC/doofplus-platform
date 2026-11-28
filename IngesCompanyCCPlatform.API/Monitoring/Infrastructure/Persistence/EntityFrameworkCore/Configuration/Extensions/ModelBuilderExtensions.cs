@@ -1,4 +1,5 @@
 ﻿using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Aggregates;
+using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.ValueObjects;
 using IngesCompanyCCPlatform.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration.ValueConverters;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,36 @@ public static class ModelBuilderExtensions
         builder.Entity<Equipment>().Property(e => e.MaintenanceOwner).IsRequired().HasMaxLength(100);
         builder.Entity<Equipment>().Property(e => e.WorkOrder).IsRequired().HasMaxLength(30);
         builder.Entity<Equipment>().Property(e => e.HealthNote).IsRequired().HasMaxLength(200);
+
+        // Equipment calibration history
+        builder.Entity<EquipmentCalibration>().ToTable("equipment_calibrations");
+        builder.Entity<EquipmentCalibration>().HasKey(calibration => calibration.Id);
+        builder.Entity<EquipmentCalibration>().Property(calibration => calibration.Id).ValueGeneratedOnAdd();
+        builder.Entity<EquipmentCalibration>().Property(calibration => calibration.EquipmentId)
+            .HasConversion(id => id.Value, value => new EquipmentId(value))
+            .IsRequired();
+        builder.Entity<EquipmentCalibration>().Property(calibration => calibration.CalibrationDate).IsRequired();
+        builder.Entity<EquipmentCalibration>().Property(calibration => calibration.Certificate)
+            .IsRequired().HasMaxLength(60);
+        builder.Entity<EquipmentCalibration>().Property(calibration => calibration.PerformedBy)
+            .IsRequired().HasMaxLength(100);
+        builder.Entity<EquipmentCalibration>().Property(calibration => calibration.CalibrationDue).IsRequired();
+        builder.Entity<EquipmentCalibration>().HasIndex(calibration => calibration.EquipmentId);
+
+        // Equipment preventive maintenance history
+        builder.Entity<EquipmentMaintenance>().ToTable("equipment_maintenances");
+        builder.Entity<EquipmentMaintenance>().HasKey(maintenance => maintenance.Id);
+        builder.Entity<EquipmentMaintenance>().Property(maintenance => maintenance.Id).ValueGeneratedOnAdd();
+        builder.Entity<EquipmentMaintenance>().Property(maintenance => maintenance.EquipmentId)
+            .HasConversion(id => id.Value, value => new EquipmentId(value))
+            .IsRequired();
+        builder.Entity<EquipmentMaintenance>().Property(maintenance => maintenance.MaintenanceDate).IsRequired();
+        builder.Entity<EquipmentMaintenance>().Property(maintenance => maintenance.PerformedBy)
+            .IsRequired().HasMaxLength(100);
+        builder.Entity<EquipmentMaintenance>().Property(maintenance => maintenance.WorkOrder)
+            .IsRequired().HasMaxLength(30);
+        builder.Entity<EquipmentMaintenance>().Property(maintenance => maintenance.NextMaintenance).IsRequired();
+        builder.Entity<EquipmentMaintenance>().HasIndex(maintenance => maintenance.EquipmentId);
 
         // Sensors
         builder.Entity<Sensor>().HasKey(s => s.Id);

@@ -109,4 +109,110 @@ public class EquipmentController(
         return MonitoringActionResultAssembler.ToActionResultFromCommandResult(this, result, messages,
             problemDetailsFactory, _ => NoContent());
     }
+
+    [HttpPost("{equipmentId:int}/calibrations")]
+    [EndpointSummary("Record an equipment calibration")]
+    [EndpointDescription("Records a calibration and marks the equipment Fit with the new due date.")]
+    [ProducesResponseType(typeof(CalibrationResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RecordCalibration(
+        [FromRoute] int equipmentId,
+        [FromBody] RecordCalibrationResource resource,
+        CancellationToken cancellationToken)
+    {
+        var command = EquipmentHistoryCommandFromResourceAssembler.ToCommandFromResource(equipmentId, resource);
+        var result = await equipmentCommandService.Handle(command, cancellationToken);
+        return MonitoringActionResultAssembler.ToActionResultFromCommandResult(
+            this,
+            result,
+            messages,
+            problemDetailsFactory,
+            created => CreatedAtAction(
+                nameof(GetCalibrations),
+                new { equipmentId },
+                CalibrationResourceFromEntityAssembler.ToResourceFromEntity(created)));
+    }
+
+    [HttpGet("{equipmentId:int}/calibrations")]
+    [EndpointSummary("Get an equipment calibration history")]
+    [EndpointDescription("Gets calibrations ordered from the newest to the oldest.")]
+    [ProducesResponseType(typeof(IEnumerable<CalibrationResource>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetCalibrations(
+        [FromRoute] int equipmentId,
+        CancellationToken cancellationToken)
+    {
+        var equipment = await equipmentQueryService.Handle(
+            new GetEquipmentByIdQuery(equipmentId),
+            cancellationToken);
+        if (equipment is null)
+            return MonitoringActionResultAssembler.ToActionResultFromQueryResult(
+                this,
+                equipment,
+                EquipmentErrors.NotFoundById(equipmentId),
+                MonitoringError.EquipmentNotFound,
+                messages,
+                problemDetailsFactory,
+                found => Ok(found),
+                equipmentId);
+
+        var calibrations = await equipmentQueryService.Handle(
+            new GetCalibrationsByEquipmentIdQuery(equipmentId),
+            cancellationToken);
+        return Ok(calibrations.Select(CalibrationResourceFromEntityAssembler.ToResourceFromEntity));
+    }
+
+    [HttpPost("{equipmentId:int}/maintenances")]
+    [EndpointSummary("Record an equipment maintenance")]
+    [EndpointDescription("Records preventive maintenance and updates the next maintenance date.")]
+    [ProducesResponseType(typeof(MaintenanceResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RecordMaintenance(
+        [FromRoute] int equipmentId,
+        [FromBody] RecordMaintenanceResource resource,
+        CancellationToken cancellationToken)
+    {
+        var command = EquipmentHistoryCommandFromResourceAssembler.ToCommandFromResource(equipmentId, resource);
+        var result = await equipmentCommandService.Handle(command, cancellationToken);
+        return MonitoringActionResultAssembler.ToActionResultFromCommandResult(
+            this,
+            result,
+            messages,
+            problemDetailsFactory,
+            created => CreatedAtAction(
+                nameof(GetMaintenances),
+                new { equipmentId },
+                MaintenanceResourceFromEntityAssembler.ToResourceFromEntity(created)));
+    }
+
+    [HttpGet("{equipmentId:int}/maintenances")]
+    [EndpointSummary("Get an equipment maintenance history")]
+    [EndpointDescription("Gets the preventive maintenance history of an equipment.")]
+    [ProducesResponseType(typeof(IEnumerable<MaintenanceResource>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMaintenances(
+        [FromRoute] int equipmentId,
+        CancellationToken cancellationToken)
+    {
+        var equipment = await equipmentQueryService.Handle(
+            new GetEquipmentByIdQuery(equipmentId),
+            cancellationToken);
+        if (equipment is null)
+            return MonitoringActionResultAssembler.ToActionResultFromQueryResult(
+                this,
+                equipment,
+                EquipmentErrors.NotFoundById(equipmentId),
+                MonitoringError.EquipmentNotFound,
+                messages,
+                problemDetailsFactory,
+                found => Ok(found),
+                equipmentId);
+
+        var maintenances = await equipmentQueryService.Handle(
+            new GetMaintenancesByEquipmentIdQuery(equipmentId),
+            cancellationToken);
+        return Ok(maintenances.Select(MaintenanceResourceFromEntityAssembler.ToResourceFromEntity));
+    }
 }

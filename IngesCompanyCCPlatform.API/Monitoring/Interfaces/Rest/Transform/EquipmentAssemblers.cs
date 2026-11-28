@@ -1,5 +1,6 @@
 ﻿using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Aggregates;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Commands;
+using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.ValueObjects;
 using IngesCompanyCCPlatform.API.Monitoring.Interfaces.Rest.Resources;
 
@@ -70,8 +71,64 @@ public static class EquipmentResourceFromEntityAssembler
     /// <returns>The resource.</returns>
     public static EquipmentResource ToResourceFromEntity(Equipment entity)
     {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        entity.RefreshCalibrationStatus(today);
+
         return new EquipmentResource(entity.Id.Value, entity.Code.Value, entity.Name, entity.Model, entity.Location,
             entity.CalibrationStatus.ToString(), entity.CalibrationDue, entity.Certificate, entity.NextMaintenance,
-            entity.MaintenanceOwner, entity.WorkOrder, entity.HealthNote);
+            entity.MaintenanceOwner, entity.WorkOrder, entity.HealthNote, entity.IsMaintenanceOverdue(today));
+    }
+}
+
+public static class EquipmentHistoryCommandFromResourceAssembler
+{
+    public static RecordCalibrationCommand ToCommandFromResource(
+        int equipmentId,
+        RecordCalibrationResource resource)
+    {
+        return new RecordCalibrationCommand(
+            equipmentId,
+            resource.CalibrationDate,
+            resource.Certificate,
+            resource.PerformedBy,
+            resource.CalibrationDue);
+    }
+
+    public static RecordMaintenanceCommand ToCommandFromResource(
+        int equipmentId,
+        RecordMaintenanceResource resource)
+    {
+        return new RecordMaintenanceCommand(
+            equipmentId,
+            resource.MaintenanceDate,
+            resource.PerformedBy,
+            resource.WorkOrder,
+            resource.NextMaintenance);
+    }
+}
+
+public static class CalibrationResourceFromEntityAssembler
+{
+    public static CalibrationResource ToResourceFromEntity(EquipmentCalibration entity)
+    {
+        return new CalibrationResource(
+            entity.Id,
+            entity.CalibrationDate,
+            entity.Certificate,
+            entity.PerformedBy,
+            entity.CalibrationDue);
+    }
+}
+
+public static class MaintenanceResourceFromEntityAssembler
+{
+    public static MaintenanceResource ToResourceFromEntity(EquipmentMaintenance entity)
+    {
+        return new MaintenanceResource(
+            entity.Id,
+            entity.MaintenanceDate,
+            entity.PerformedBy,
+            entity.WorkOrder,
+            entity.NextMaintenance);
     }
 }

@@ -259,6 +259,8 @@ builder.Services.AddScoped<IManufacturingContextFacade, ManufacturingContextFaca
 
 // Monitoring Bounded Context Injection Configuration
 builder.Services.AddScoped<IEquipmentRepository, EquipmentRepository>();
+builder.Services.AddScoped<IEquipmentCalibrationRepository, EquipmentCalibrationRepository>();
+builder.Services.AddScoped<IEquipmentMaintenanceRepository, EquipmentMaintenanceRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();
 builder.Services.AddScoped<IReadingRepository, ReadingRepository>();
 builder.Services.AddScoped<IAlertRepository, AlertRepository>();
