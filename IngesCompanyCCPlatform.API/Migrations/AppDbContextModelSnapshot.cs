@@ -1080,6 +1080,86 @@ namespace IngesCompanyCCPlatform.API.Migrations
                     b.ToTable("sensors");
                 });
 
+            modelBuilder.Entity("IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities.EquipmentCalibration", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CalibrationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("calibration_date");
+
+                    b.Property<DateTime>("CalibrationDue")
+                        .HasColumnType("date")
+                        .HasColumnName("calibration_due");
+
+                    b.Property<string>("Certificate")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)")
+                        .HasColumnName("certificate");
+
+                    b.Property<int>("EquipmentId")
+                        .HasColumnType("int")
+                        .HasColumnName("equipment_id");
+
+                    b.Property<string>("PerformedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("performed_by");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_equipment_calibrations");
+
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("i_x_equipment_calibrations_equipment_id");
+
+                    b.ToTable("equipment_calibrations", (string)null);
+                });
+
+            modelBuilder.Entity("IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities.EquipmentMaintenance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<int>("EquipmentId")
+                        .HasColumnType("int")
+                        .HasColumnName("equipment_id");
+
+                    b.Property<DateTime>("MaintenanceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("maintenance_date");
+
+                    b.Property<DateTime>("NextMaintenance")
+                        .HasColumnType("date")
+                        .HasColumnName("next_maintenance");
+
+                    b.Property<string>("PerformedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("performed_by");
+
+                    b.Property<string>("WorkOrder")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("work_order");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_equipment_maintenances");
+
+                    b.HasIndex("EquipmentId")
+                        .HasDatabaseName("i_x_equipment_maintenances_equipment_id");
+
+                    b.ToTable("equipment_maintenances", (string)null);
+                });
+
             modelBuilder.Entity("IngesCompanyCCPlatform.API.Organizations.Domain.Model.Aggregates.AdministrativeActivity", b =>
                 {
                     b.Property<int>("Id")
