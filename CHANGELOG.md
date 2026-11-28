@@ -6,6 +6,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 ### Added
+- IoT Monitoring: historial de calibraciones (`POST` y `GET /api/v1/equipment/{equipmentId}/calibrations`) y de mantenimientos (`POST` y `GET /api/v1/equipment/{equipmentId}/maintenances`); un equipo con la calibración vencida responde `NotFit` y uno con el mantenimiento vencido, `maintenanceOverdue: true`.
 - Manufacturing: `POST /api/v1/production-orders/{productionOrderId}/rejections` rechaza una orden `Planned` con su motivo (US57): sin motivo responde `400` y si la orden ya no está `Planned`, `409`. La orden queda en el estado nuevo `Rejected` y su recurso incluye `rejectionReason`; una orden rechazada ya no se puede aprobar ni iniciar.
 - Organizations: fachada ACL (IOrganizationsContextFacade). Subscriptions la usa para comprobar que la organización existe: POST /api/v1/subscriptions responde 404 si no existe.
 ### Changed
