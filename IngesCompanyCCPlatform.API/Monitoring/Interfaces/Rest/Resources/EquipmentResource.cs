@@ -15,4 +15,5 @@ public record EquipmentResource(
     DateOnly? NextMaintenance,
     string MaintenanceOwner,
     string WorkOrder,
-    string HealthNote);
+    string HealthNote,
+    bool MaintenanceOverdue);
