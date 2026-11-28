@@ -2,6 +2,8 @@
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Aggregates;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Commands;
+using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities;
+using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.ValueObjects;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Errors;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Repositories;
 using IngesCompanyCCPlatform.API.Shared.Application.Model;
@@ -15,6 +17,8 @@ namespace IngesCompanyCCPlatform.API.Monitoring.Application.Internal.CommandServ
 public class EquipmentCommandService(
     IEquipmentRepository equipmentRepository,
     ISensorRepository sensorRepository,
+    IEquipmentCalibrationRepository equipmentCalibrationRepository,
+    IEquipmentMaintenanceRepository equipmentMaintenanceRepository,
     IUnitOfWork unitOfWork) : IEquipmentCommandService
 {
     /// <inheritdoc />
@@ -55,5 +59,53 @@ public class EquipmentCommandService(
         equipmentRepository.Remove(equipment);
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<Equipment>.Success(equipment);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<EquipmentCalibration>> Handle(
+        RecordCalibrationCommand command,
+        CancellationToken cancellationToken)
+    {
+        var equipment = await equipmentRepository.FindByIdAsync(command.EquipmentId, cancellationToken);
+        if (equipment is null)
+            return Result<EquipmentCalibration>.Failure(
+                EquipmentErrors.NotFoundById(command.EquipmentId),
+                MonitoringError.EquipmentNotFound);
+
+        var calibration = new EquipmentCalibration(
+            new EquipmentId(command.EquipmentId),
+            command.CalibrationDate,
+            command.Certificate,
+            command.PerformedBy,
+            command.CalibrationDue);
+
+        equipment.RecordCalibration(command.Certificate, command.CalibrationDue);
+        await equipmentCalibrationRepository.AddAsync(calibration, cancellationToken);
+        await unitOfWork.CompleteAsync(cancellationToken);
+        return Result<EquipmentCalibration>.Success(calibration);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<EquipmentMaintenance>> Handle(
+        RecordMaintenanceCommand command,
+        CancellationToken cancellationToken)
+    {
+        var equipment = await equipmentRepository.FindByIdAsync(command.EquipmentId, cancellationToken);
+        if (equipment is null)
+            return Result<EquipmentMaintenance>.Failure(
+                EquipmentErrors.NotFoundById(command.EquipmentId),
+                MonitoringError.EquipmentNotFound);
+
+        var maintenance = new EquipmentMaintenance(
+            new EquipmentId(command.EquipmentId),
+            command.MaintenanceDate,
+            command.PerformedBy,
+            command.WorkOrder,
+            command.NextMaintenance);
+
+        equipment.RecordMaintenance(command.PerformedBy, command.WorkOrder, command.NextMaintenance);
+        await equipmentMaintenanceRepository.AddAsync(maintenance, cancellationToken);
+        await unitOfWork.CompleteAsync(cancellationToken);
+        return Result<EquipmentMaintenance>.Success(maintenance);
     }
 }
