@@ -332,3 +332,10 @@ app.MapControllers();
 app.MapScalarApiReference();
 
 app.Run();
+
+/// <summary>
+///     Makes the entry point visible to the integration tests (WebApplicationFactory).
+/// </summary>
+public partial class Program
+{
+}
