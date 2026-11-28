@@ -100,6 +100,53 @@ public partial class Equipment : AggregateRoot
     public string HealthNote { get; private set; }
 
     /// <summary>
+    ///     Refreshes the calibration status for the supplied date.
+    /// </summary>
+    public void RefreshCalibrationStatus(DateOnly today)
+    {
+        if (!CalibrationDue.HasValue) return;
+        CalibrationStatus = CalibrationDue.Value < today
+            ? ECalibrationStatus.NotFit
+            : ECalibrationStatus.Fit;
+    }
+
+    /// <summary>
+    ///     Updates the current calibration fields after registering a calibration.
+    /// </summary>
+    public void RecordCalibration(string certificate, DateOnly calibrationDue)
+    {
+        if (string.IsNullOrWhiteSpace(certificate))
+            throw new ArgumentException("The calibration certificate is required.");
+
+        Certificate = certificate.Trim();
+        CalibrationDue = calibrationDue;
+        CalibrationStatus = ECalibrationStatus.Fit;
+    }
+
+    /// <summary>
+    ///     Updates the current preventive maintenance fields.
+    /// </summary>
+    public void RecordMaintenance(string performedBy, string workOrder, DateOnly nextMaintenance)
+    {
+        if (string.IsNullOrWhiteSpace(performedBy))
+            throw new ArgumentException("The person who performed the maintenance is required.");
+        if (string.IsNullOrWhiteSpace(workOrder))
+            throw new ArgumentException("The work order is required.");
+
+        MaintenanceOwner = performedBy.Trim();
+        WorkOrder = workOrder.Trim();
+        NextMaintenance = nextMaintenance;
+    }
+
+    /// <summary>
+    ///     Returns whether the next preventive maintenance date has passed.
+    /// </summary>
+    public bool IsMaintenanceOverdue(DateOnly today)
+    {
+        return NextMaintenance.HasValue && NextMaintenance.Value < today;
+    }
+
+    /// <summary>
     ///     Updates the data of the equipment; the code does not change.
     /// </summary>
     /// <param name="command">The new data.</param>
