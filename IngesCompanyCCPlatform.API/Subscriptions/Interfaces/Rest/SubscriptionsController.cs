@@ -11,6 +11,7 @@ using IngesCompanyCCPlatform.API.Subscriptions.Interfaces.Rest.Transform;
 using IngesCompanyCCPlatform.API.Subscriptions.Resources;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using IngesCompanyCCPlatform.API.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 
 namespace IngesCompanyCCPlatform.API.Subscriptions.Interfaces.Rest;
 
@@ -18,6 +19,7 @@ namespace IngesCompanyCCPlatform.API.Subscriptions.Interfaces.Rest;
 ///     REST controller of the subscriptions of the organizations to the DoofPlus plans.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/[controller]")]
 [Produces(MediaTypeNames.Application.Json)]
 [Tags("Subscriptions")]
@@ -28,6 +30,7 @@ public class SubscriptionsController(
     ProblemDetailsFactory problemDetailsFactory)
     : ControllerBase
 {
+    [AllowAnonymous]
     [HttpPost]
     [EndpointSummary("Create a subscription")]
     [EndpointDescription("Selects a plan for an organization (US51); the subscription starts as Pending.")]
@@ -60,7 +63,7 @@ public class SubscriptionsController(
         }
     }
 
-    [HttpPost("{subscriptionId:int}/activation")]
+    [HttpPost("{subscriptionId:int}/activations")]
     [EndpointSummary("Activate a subscription")]
     [EndpointDescription("Activates a Pending subscription once the payment is authorized (US52).")]
     [ProducesResponseType(typeof(SubscriptionResource), StatusCodes.Status200OK)]
@@ -142,7 +145,7 @@ public class SubscriptionsController(
         }
     }
 
-    [HttpPost("{subscriptionId:int}/renewal")]
+    [HttpPost("{subscriptionId:int}/renewals")]
     [EndpointSummary("Renew a subscription")]
     [EndpointDescription("Extends an Active subscription one more billing period (US53).")]
     [ProducesResponseType(typeof(SubscriptionResource), StatusCodes.Status200OK)]
@@ -162,7 +165,7 @@ public class SubscriptionsController(
                 Ok(SubscriptionResourceFromEntityAssembler.ToResourceFromEntity(renewedSubscription)));
     }
 
-    [HttpPost("{subscriptionId:int}/cancellation")]
+    [HttpPost("{subscriptionId:int}/cancellations")]
     [EndpointSummary("Cancel a subscription")]
     [EndpointDescription("Cancels an Active subscription; the access stays until the end of the paid period (US53).")]
     [ProducesResponseType(typeof(SubscriptionResource), StatusCodes.Status200OK)]

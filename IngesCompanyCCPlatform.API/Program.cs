@@ -11,15 +11,18 @@ using IngesCompanyCCPlatform.API.Iam.Infrastructure.Pipeline.Middleware.Extensio
 using IngesCompanyCCPlatform.API.Iam.Infrastructure.Tokens.Jwt.Configuration;
 using IngesCompanyCCPlatform.API.Iam.Infrastructure.Tokens.Jwt.Services;
 using IngesCompanyCCPlatform.API.Iam.Interfaces.Acl;
+using IngesCompanyCCPlatform.API.Manufacturing.Application.Acl;
 using IngesCompanyCCPlatform.API.Manufacturing.Application.CommandServices;
 using IngesCompanyCCPlatform.API.Manufacturing.Application.Internal.CommandServices;
 using IngesCompanyCCPlatform.API.Manufacturing.Application.Internal.QueryServices;
 using IngesCompanyCCPlatform.API.Manufacturing.Application.QueryServices;
 using IngesCompanyCCPlatform.API.Manufacturing.Domain.Repositories;
 using IngesCompanyCCPlatform.API.Manufacturing.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using IngesCompanyCCPlatform.API.Manufacturing.Interfaces.Acl;
 using IngesCompanyCCPlatform.API.Manufacturing.Resources;
 using IngesCompanyCCPlatform.API.Quality.Application.CommandServices;
 using IngesCompanyCCPlatform.API.Quality.Application.Internal.CommandServices;
+using IngesCompanyCCPlatform.API.Quality.Application.Internal.OutboundServices.Acl;
 using IngesCompanyCCPlatform.API.Quality.Application.Internal.QueryServices;
 using IngesCompanyCCPlatform.API.Quality.Application.QueryServices;
 using IngesCompanyCCPlatform.API.Quality.Domain.Repositories;
@@ -46,6 +49,8 @@ using IngesCompanyCCPlatform.API.Organizations.Application.Internal.QueryService
 using IngesCompanyCCPlatform.API.Organizations.Application.QueryServices;
 using IngesCompanyCCPlatform.API.Organizations.Domain.Repositories;
 using IngesCompanyCCPlatform.API.Organizations.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using IngesCompanyCCPlatform.API.Organizations.Application.Acl;
+using IngesCompanyCCPlatform.API.Organizations.Interfaces.Acl;
 using IngesCompanyCCPlatform.API.Shared.Infrastructure.Pipeline.Middleware.Components;
 using IngesCompanyCCPlatform.API.Shared.Resources;
 using IngesCompanyCCPlatform.API.Subscriptions.Application.CommandServices;
@@ -55,8 +60,11 @@ using IngesCompanyCCPlatform.API.Subscriptions.Application.QueryServices;
 using IngesCompanyCCPlatform.API.Subscriptions.Domain.Repositories;
 using IngesCompanyCCPlatform.API.Subscriptions.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using IngesCompanyCCPlatform.API.Subscriptions.Resources;
+using IngesCompanyCCPlatform.API.Subscriptions.Application.Internal.OutboundServices.Acl;
+using IngesCompanyCCPlatform.API.Subscriptions.Application.OutboundServices.Acl;
 using Cortex.Mediator.Commands;
 using Cortex.Mediator.DependencyInjection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Scalar.AspNetCore;
@@ -81,10 +89,12 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // Add CORS Policy
+// Only the Web Application and the Website of the product may call the API (Cors:AllowedOrigins, or Cors__AllowedOrigins__0, __1… as environment variables)
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAllPolicy",
-        policy => policy.AllowAnyOrigin()
+    options.AddPolicy("ProductOriginsPolicy",
+        policy => policy.WithOrigins(allowedOrigins)
             .AllowAnyMethod()
             .AllowAnyHeader());
 });
@@ -92,6 +102,7 @@ builder.Services.AddCors(options =>
 // OpenAPI / Scalar documentation
 builder.Services.AddOpenApi(options =>
 {
+    options.AddDocumentTransformer<ApiVersionDocumentTransformer>();
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
     options.AddOperationTransformer<IamBearerSecurityOperationTransformer>();
 });
@@ -145,6 +156,10 @@ builder.Services.AddScoped<IAdministrativeActivityQueryService, AdministrativeAc
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // IAM Bounded Context (JWT secret in TokenSettings:Secret; in production set TokenSettings__Secret)
+var tokenSecret = builder.Configuration["TokenSettings:Secret"];
+if (string.IsNullOrWhiteSpace(tokenSecret) || tokenSecret.Length < 32)
+    throw new InvalidOperationException(
+        "TokenSettings:Secret is missing or shorter than 32 characters. Set the TokenSettings__Secret environment variable.");
 builder.Services.Configure<TokenSettings>(builder.Configuration.GetSection("TokenSettings"));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserCommandService, UserCommandService>();
@@ -156,6 +171,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IHashingService, HashingService>();
 builder.Services.AddScoped<IIamContextFacade, IamContextFacade>();
 builder.Services.AddScoped<DispatchDomainEventsInterceptor>();
+builder.Services.AddScoped<IOrganizationsContextFacade, OrganizationsContextFacade>();
 
 // Subscriptions Bounded Context Injection Configuration
 builder.Services.AddScoped<IPlanRepository, PlanRepository>();
@@ -167,6 +183,7 @@ builder.Services.Configure<NiubizSettings>(builder.Configuration.GetSection("Niu
 builder.Services.AddHttpClient<IPaymentGateway, NiubizPaymentGateway>(client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddScoped<ISubscriptionQueryService, SubscriptionQueryService>();
 builder.Services.AddSingleton<IStringLocalizer<SubscriptionsMessages>, StringLocalizer<SubscriptionsMessages>>();
+builder.Services.AddScoped<IExternalOrganizationService, ExternalOrganizationService>();
 
 // Localized messages of the bounded contexts. Each bounded context adds one line with its marker class;
 // the global exception handler uses them to translate the message keys of the value objects.
@@ -179,6 +196,7 @@ builder.Services.AddBoundedContextMessages<QualityMessages>();
 // Quality & Compliance Bounded Context Injection Configuration
 builder.Services.AddScoped<IQualityDocumentRepository, QualityDocumentRepository>();
 builder.Services.AddScoped<IDeviationRepository, DeviationRepository>();
+builder.Services.AddScoped<ExternalManufacturingService>();
 builder.Services.AddScoped<IEvidenceRepository, EvidenceRepository>();
 builder.Services.AddScoped<ICapaPlanRepository, CapaPlanRepository>();
 builder.Services.AddScoped<ICapaActionRepository, CapaActionRepository>();
@@ -237,9 +255,12 @@ builder.Services.AddScoped<IProductionOrderCommandService, ProductionOrderComman
 builder.Services.AddScoped<IProductionOrderQueryService, ProductionOrderQueryService>();
 builder.Services.AddScoped<IRawMaterialLotCommandService, RawMaterialLotCommandService>();
 builder.Services.AddScoped<IRawMaterialLotQueryService, RawMaterialLotQueryService>();
+builder.Services.AddScoped<IManufacturingContextFacade, ManufacturingContextFacade>();
 
 // Monitoring Bounded Context Injection Configuration
 builder.Services.AddScoped<IEquipmentRepository, EquipmentRepository>();
+builder.Services.AddScoped<IEquipmentCalibrationRepository, EquipmentCalibrationRepository>();
+builder.Services.AddScoped<IEquipmentMaintenanceRepository, EquipmentMaintenanceRepository>();
 builder.Services.AddScoped<ISensorRepository, SensorRepository>();
 builder.Services.AddScoped<IReadingRepository, ReadingRepository>();
 builder.Services.AddScoped<IAlertRepository, AlertRepository>();
@@ -262,15 +283,27 @@ builder.Services.AddCortexMediator([typeof(Program)]);
 
 var app = builder.Build();
 
-// Apply pending migrations on startup (safe to call even when schema is up to date)
+// Apply pending migrations on startup (safe to call even when schema is up to date).
+// The integration tests replace MySQL with an in-memory database, which has no migrations: it is only created.
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var context = services.GetRequiredService<AppDbContext>();
-    context.Database.Migrate();
+    if (context.Database.IsRelational()) context.Database.Migrate();
+    else context.Database.EnsureCreated();
 }
 
 // Configure the HTTP request pipeline.
+
+// Render serves the API behind a proxy that terminates HTTPS; the forwarded headers restore the original scheme,
+// so the OpenAPI servers and the Scalar requests use https and the HTTPS redirection does not loop.
+var forwardedHeadersOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost
+};
+forwardedHeadersOptions.KnownIPNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeadersOptions);
 
 // Request localization goes first, so the global exception handler answers in the request language.
 var supportedCultures = new[] { "en", "es" };
@@ -287,7 +320,7 @@ app.UseExceptionHandler();
 app.MapOpenApi();
 
 // Apply CORS Policy
-app.UseCors("AllowAllPolicy");
+app.UseCors("ProductOriginsPolicy");
 
 // Reads the Bearer token; the IAM [Authorize] attribute answers 401 or 403
 app.UseRequestAuthorization();
@@ -301,3 +334,10 @@ app.MapControllers();
 app.MapScalarApiReference();
 
 app.Run();
+
+/// <summary>
+///     Makes the entry point visible to the integration tests (WebApplicationFactory).
+/// </summary>
+public partial class Program
+{
+}

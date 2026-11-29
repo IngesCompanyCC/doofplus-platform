@@ -1,7 +1,6 @@
 ﻿using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Aggregates;
-using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Commands;
 using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Queries;
-using IngesCompanyCCPlatform.API.Shared.Application.Model;
+using IngesCompanyCCPlatform.API.Monitoring.Domain.Model.Entities;
 
 namespace IngesCompanyCCPlatform.API.Monitoring.Application.QueryServices;
 
@@ -24,4 +23,12 @@ public interface IEquipmentQueryService
     ///     Gets a piece of equipment by its code, or null.
     /// </summary>
     Task<Equipment?> Handle(GetEquipmentByCodeQuery query, CancellationToken cancellationToken);
+
+    Task<IEnumerable<EquipmentCalibration>> Handle(
+        GetCalibrationsByEquipmentIdQuery query,
+        CancellationToken cancellationToken);
+
+    Task<IEnumerable<EquipmentMaintenance>> Handle(
+        GetMaintenancesByEquipmentIdQuery query,
+        CancellationToken cancellationToken);
 }

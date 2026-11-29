@@ -12,6 +12,7 @@ using IngesCompanyCCPlatform.API.Manufacturing.Resources;
 using IngesCompanyCCPlatform.API.Shared.Interfaces.Rest.ProblemDetails;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using IngesCompanyCCPlatform.API.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 
 namespace IngesCompanyCCPlatform.API.Manufacturing.Interfaces.Rest;
 
@@ -19,6 +20,7 @@ namespace IngesCompanyCCPlatform.API.Manufacturing.Interfaces.Rest;
 ///     REST controller of the master formulas of the products (TS07).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/v1/master-formulas")]
 [Produces(MediaTypeNames.Application.Json)]
 [Tags("Master formulas")]
@@ -69,7 +71,7 @@ public class MasterFormulasController(
             ManufacturingError.MasterFormulaNotFound, messages, problemDetailsFactory, found => Ok(CatalogResourceFromEntityAssembler.ToResourceFromEntity(found)), masterFormulaId);
     }
 
-    [HttpPost("{masterFormulaId:int}/approval")]
+    [HttpPost("{masterFormulaId:int}/approvals")]
     [EndpointSummary("Approve a master formula")]
     [EndpointDescription("Approves a formula in Draft; the version approved before becomes Locked.")]
     [ProducesResponseType(typeof(MasterFormulaResource), StatusCodes.Status200OK)]
